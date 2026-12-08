@@ -388,6 +388,7 @@ export default function PlanDayPage() {
 
   const knownCount = day.words.filter((w) => isPlanWordKnown(w.id)).length;
   const completed = isPlanDayCompleted(day.day);
+  const toggleCompleted = () => dispatch({ type: completed ? 'uncomplete-plan-day' : 'complete-plan-day', id: day.day });
   const best = (state.planQuizBest || {})[day.day];
   const visibleWords = hideKnown ? day.words.filter((w) => !isPlanWordKnown(w.id)) : day.words;
   const setMode = (next) => setSearchParams(next === 'quiz' ? { mode: 'quiz' } : {});
@@ -399,20 +400,40 @@ export default function PlanDayPage() {
       </div>
 
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+        {/* Title on the left, complete tick on the right: one row, on phones too */}
+        <div className="flex items-start justify-between gap-2 sm:gap-3">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-100">TOPIK II · 30-Day Plan</p>
             <h1 className="mt-0.5 text-2xl font-bold text-slate-950 dark:text-white sm:text-3xl">
               Day {pad(day.day)} <span className="text-base font-semibold text-slate-500">· {day.words.length} words</span>
             </h1>
           </div>
-          {/* Tick to mark the whole day complete */}
+          {/* Phones: a small icon-only tick. The 18px circle sits in a 40px tap area. */}
           <button
             type="button"
             role="checkbox"
             aria-checked={completed}
-            onClick={() => dispatch({ type: completed ? 'uncomplete-plan-day' : 'complete-plan-day', id: day.day })}
-            className={`group inline-flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
+            aria-label={completed ? 'Day completed' : 'Mark day complete'}
+            onClick={toggleCompleted}
+            className="-mr-2.5 -mt-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:hidden"
+          >
+            <span
+              className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition ${
+                completed
+                  ? 'border-mint-500 bg-mint-500 text-white'
+                  : 'border-slate-300 text-slate-400 dark:border-slate-600'
+              }`}
+            >
+              <Check size={11} strokeWidth={3} aria-hidden="true" />
+            </span>
+          </button>
+          {/* Wider screens: the labelled tick to mark the whole day complete */}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={completed}
+            onClick={toggleCompleted}
+            className={`group hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold transition-all sm:inline-flex duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
               completed
                 ? 'bg-gradient-to-r from-emerald-500 to-mint-500 text-white shadow-md shadow-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/40'
                 : 'bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:-translate-y-0.5 hover:text-emerald-700 hover:shadow-md hover:ring-emerald-300 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:text-emerald-200 dark:hover:ring-emerald-500/50'
