@@ -164,6 +164,14 @@ function baseReducer(state, action) {
         knownPlanWordIds: known.includes(action.id) ? known.filter((id) => id !== action.id) : [...known, action.id]
       };
     }
+    case 'set-plan-word-known': {
+      const known = state.knownPlanWordIds || [];
+      if (known.includes(action.id) === Boolean(action.known)) return state;
+      return {
+        ...state,
+        knownPlanWordIds: action.known ? [...known, action.id] : known.filter((id) => id !== action.id)
+      };
+    }
     case 'complete-plan-day': {
       const days = state.completedPlanDays || [];
       return days.includes(action.id) ? state : { ...state, completedPlanDays: [...days, action.id] };

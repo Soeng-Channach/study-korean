@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { BookOpenText, Check, ChevronLeft, ChevronRight, EyeOff, ListChecks, RotateCcw, Sparkles } from 'lucide-react';
 import QuizOption from '../../components/learning/QuizOption';
@@ -35,11 +35,19 @@ function sameAnswer(a, b) {
   return a.word === b.word || sharesSense(a.meaning, b.meaning) || sharesSense(a.meaningKm, b.meaningKm);
 }
 
+// The data has no part of speech, but dictionary-form verbs and adjectives
+// end in 다, which is enough to tell them from nouns and adverbs.
+const isPredicate = (item) => /다$/.test(item.word);
+
 // Three wrong meanings, taken from the same day first, never sharing a sense
 // with the answer or with each other (so only one option is right).
 function buildOptions(word, dayWords, nearbyWords) {
+  // Wrong answers of the same kind as the word come first, so a verb is not
+  // given away by sitting among nouns.
+  const sameKind = (item) => isPredicate(item) === isPredicate(word);
+  const pool = [...shuffle(dayWords), ...shuffle(nearbyWords)];
   const chosen = [word];
-  for (const candidate of [...shuffle(dayWords), ...shuffle(nearbyWords)]) {
+  for (const candidate of [...pool.filter(sameKind), ...pool.filter((item) => !sameKind(item))]) {
     if (chosen.length === 4) break;
     if (chosen.some((item) => sameAnswer(item, candidate))) continue;
     chosen.push(candidate);
@@ -135,24 +143,33 @@ function WordRow({ word, index, known, onToggle, language, showExamples }) {
   );
 }
 
-function DayQuiz({ day, words, nearbyWords, language, onFinish }) {
+function DayQuiz({ day, words, nearbyWords, language, active, completed, isKnown, onAnswer, onComplete, onFinish }) {
+  // 'all' quizzes the whole day; 'unknown' only the words not ticked as known.
+  const [scope, setScope] = useState('all');
   const [round, setRound] = useState(() => shuffle(words));
+  // A "retry wrong" round is practice only: it saves nothing.
+  const [isRetry, setIsRetry] = useState(false);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState(null);
   const [wrong, setWrong] = useState([]);
   const [done, setDone] = useState(false);
+  const cardRef = useRef(null);
 
+  const unknownWords = words.filter((word) => !isKnown(word.id));
   const current = round[index];
   const options = useMemo(
     () => (current ? buildOptions(current, words, nearbyWords) : []),
     [current, words, nearbyWords]
   );
   const revealed = selected !== null;
+  const answeredRight = revealed && options[selected]?.id === current?.id;
 
   function choose(optionIndex) {
-    if (revealed) return;
+    if (revealed || !options[optionIndex]) return;
+    const correct = options[optionIndex].id === current.id;
     setSelected(optionIndex);
-    if (options[optionIndex].id !== current.id) setWrong((list) => [...list, current]);
+    if (!correct) setWrong((list) => [...list, current]);
+    if (!isRetry) onAnswer(current, correct);
   }
 
   function next() {
@@ -163,27 +180,79 @@ function DayQuiz({ day, words, nearbyWords, language, onFinish }) {
     }
     setDone(true);
     // Only a round over the whole day counts towards the best score; a
-    // "retry wrong" round has a smaller total and must not replace it.
-    if (round.length === words.length) onFinish(round.length - wrong.length, round.length);
+    // retry or a "not known" round has a smaller total and must not replace it.
+    if (!isRetry && round.length === words.length) onFinish(round.length - wrong.length, round.length);
   }
 
-  function restart(list) {
+  function start(list, retry = false) {
     setRound(shuffle(list));
+    setIsRetry(retry);
     setIndex(0);
     setSelected(null);
     setWrong([]);
     setDone(false);
   }
 
+  function changeScope(nextScope) {
+    if (nextScope === scope) return;
+    if (nextScope === 'unknown' && !unknownWords.length) return;
+    setScope(nextScope);
+    start(nextScope === 'unknown' ? unknownWords : words);
+  }
+
+  function restart() {
+    if (scope === 'unknown' && unknownWords.length) {
+      start(unknownWords);
+      return;
+    }
+    setScope('all');
+    start(words);
+  }
+
+  // Keyboard: 1-4 picks an answer, Enter goes to the next question. Off while
+  // the word list is showing or the learner is typing somewhere.
+  useEffect(() => {
+    if (!active || done) return undefined;
+    function onKeyDown(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (typing) return;
+      if (/^[1-4]$/.test(event.key)) {
+        if (revealed) return;
+        event.preventDefault();
+        choose(Number(event.key) - 1);
+        return;
+      }
+      if (event.key === 'Enter' && revealed) {
+        // Leave Enter alone on buttons and links outside the quiz card.
+        if (target !== document.body && !cardRef.current?.contains(target)) return;
+        event.preventDefault();
+        next();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   if (done) {
     const correct = round.length - wrong.length;
     return (
       <Card className="text-center">
         <Sparkles className="mx-auto text-amber-500" size={28} aria-hidden="true" />
-        <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">Day {pad(day)} quiz</p>
+        <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
+          Day {pad(day)} {isRetry ? 'retry' : 'quiz'}
+        </p>
         <p className="text-3xl font-black text-slate-950 dark:text-white">
           {correct} / {round.length}
         </p>
+        {!isRetry ? (
+          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            {correct} marked known
+            {wrong.length ? ` · ${wrong.length} left to review` : ''}
+          </p>
+        ) : null}
         {wrong.length ? (
           <div className="mx-auto mt-4 max-w-md text-left">
             <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Review these words</p>
@@ -200,50 +269,93 @@ function DayQuiz({ day, words, nearbyWords, language, onFinish }) {
           <p className="mt-2 text-sm text-mint-700 dark:text-mint-100">Perfect score. Great work!</p>
         )}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {wrong.length ? <Button onClick={() => restart(wrong)}>Retry {wrong.length} wrong</Button> : null}
-          <Button variant="secondary" onClick={() => restart(words)}>
+          {wrong.length ? <Button onClick={() => start(wrong, true)}>Retry {wrong.length} wrong</Button> : null}
+          <Button variant="secondary" onClick={restart}>
             <RotateCcw size={15} aria-hidden="true" /> Restart quiz
           </Button>
+          {completed ? null : (
+            <Button variant={wrong.length ? 'secondary' : 'primary'} onClick={onComplete}>
+              <Check size={15} strokeWidth={3} aria-hidden="true" /> Mark day complete
+            </Button>
+          )}
         </div>
+        {completed ? (
+          <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-mint-700 dark:text-mint-100">
+            <Check size={13} strokeWidth={3} aria-hidden="true" /> Day {pad(day)} completed
+          </p>
+        ) : null}
       </Card>
     );
   }
 
   return (
-    <Card>
-      <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-        <span>
-          Question {index + 1} / {round.length}
-        </span>
-        <span>{wrong.length} wrong</span>
-      </div>
-      <div className="mt-2">
-        <ProgressBar value={Math.round((index / round.length) * 100)} size="sm" ariaLabel="Quiz progress" />
-      </div>
-      <div className="my-5 flex items-center justify-center gap-2">
-        <p className="text-4xl font-black text-slate-950 dark:text-white">{current.word}</p>
-        <SpeakButton text={current.word} size={18} label={`Play ${current.word}`} />
-      </div>
-      <p className="mb-2 text-center text-xs font-bold uppercase tracking-wider text-slate-500">Choose the meaning</p>
-      <div className="space-y-2">
-        {options.map((option, optionIndex) => (
-          <QuizOption
-            key={option.id}
-            index={optionIndex}
-            option={<MeaningText word={option} language={language} inline />}
-            selected={selected === optionIndex}
-            correct={option.id === current.id}
-            revealed={revealed}
-            onClick={() => choose(optionIndex)}
+    <div ref={cardRef}>
+      <Card>
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Words to quiz">
+          {[
+            ['all', `All ${words.length}`],
+            ['unknown', `Not known (${unknownWords.length})`]
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => changeScope(key)}
+              aria-pressed={scope === key}
+              disabled={key === 'unknown' && !unknownWords.length}
+              className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                scope === key
+                  ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-100'
+                  : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          {isRetry ? <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">· Retry round</span> : null}
+        </div>
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span>
+            Question {index + 1} / {round.length}
+          </span>
+          <span>{wrong.length} wrong</span>
+        </div>
+        <div className="mt-2">
+          <ProgressBar
+            value={Math.round(((index + (revealed ? 1 : 0)) / round.length) * 100)}
+            size="sm"
+            ariaLabel="Quiz progress"
           />
-        ))}
-      </div>
-      <div className="mt-4 flex justify-end">
-        <Button disabled={!revealed} onClick={next}>
-          {index + 1 < round.length ? 'Next' : 'See result'} <ChevronRight size={16} aria-hidden="true" />
-        </Button>
-      </div>
-    </Card>
+        </div>
+        <div className="my-5 flex items-center justify-center gap-2">
+          <p className="text-4xl font-black text-slate-950 dark:text-white">{current.word}</p>
+          <SpeakButton text={current.word} size={18} label={`Play ${current.word}`} />
+        </div>
+        <p className="mb-2 text-center text-xs font-bold uppercase tracking-wider text-slate-500">Choose the meaning</p>
+        <div className="space-y-2">
+          {options.map((option, optionIndex) => (
+            <QuizOption
+              key={option.id}
+              index={optionIndex}
+              option={<MeaningText word={option} language={language} inline />}
+              selected={selected === optionIndex}
+              correct={option.id === current.id}
+              revealed={revealed}
+              onClick={() => choose(optionIndex)}
+            />
+          ))}
+        </div>
+        {/* Announces the outcome to screen readers */}
+        <p className="sr-only" role="status">
+          {revealed ? (answeredRight ? 'Correct.' : `Wrong. The answer is ${current.meaning}.`) : ''}
+        </p>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">Press 1–4 to answer, Enter for next.</p>
+          <Button className="ml-auto" disabled={!revealed} onClick={next}>
+            {index + 1 < round.length ? 'Next' : 'See result'} <ChevronRight size={16} aria-hidden="true" />
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -362,6 +474,18 @@ export default function PlanDayPage() {
           words={day.words}
           nearbyWords={nearbyWords}
           language={QUIZ_MEANING_LANGUAGE}
+          active={mode === 'quiz'}
+          completed={completed}
+          isKnown={isPlanWordKnown}
+          onAnswer={(word, correct) => {
+            // A right answer ticks the word as known, a wrong one unticks it.
+            dispatch({ type: 'set-plan-word-known', id: word.id, known: correct });
+            // Words that also live in the main vocabulary feed its spaced repetition.
+            if (word.vocabId) {
+              dispatch({ type: 'record-vocab-answer', wordId: word.vocabId, correct, answeredAt: Date.now() });
+            }
+          }}
+          onComplete={() => dispatch({ type: 'complete-plan-day', id: day.day })}
           onFinish={(correct, total) => dispatch({ type: 'record-plan-quiz', day: day.day, correct, total })}
         />
       </div>
