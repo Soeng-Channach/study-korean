@@ -16,6 +16,10 @@ import { sharesSense } from '../../lib/meaningOverlap';
 
 const pad = (n) => String(n).padStart(2, '0');
 
+// The day quiz always shows English with Khmer, whatever the meaning-language
+// setting is (the word list still follows the setting).
+const QUIZ_MEANING_LANGUAGE = 'both';
+
 function shuffle(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -25,13 +29,19 @@ function shuffle(items) {
   return copy;
 }
 
+// Both languages are shown in the quiz, so two options clash when they share
+// a sense in English or in Khmer.
+function sameAnswer(a, b) {
+  return a.word === b.word || sharesSense(a.meaning, b.meaning) || sharesSense(a.meaningKm, b.meaningKm);
+}
+
 // Three wrong meanings, taken from the same day first, never sharing a sense
-// with the answer (so only one option is right).
+// with the answer or with each other (so only one option is right).
 function buildOptions(word, dayWords, nearbyWords) {
   const chosen = [word];
   for (const candidate of [...shuffle(dayWords), ...shuffle(nearbyWords)]) {
     if (chosen.length === 4) break;
-    if (chosen.some((item) => item.word === candidate.word || sharesSense(item.meaning, candidate.meaning))) continue;
+    if (chosen.some((item) => sameAnswer(item, candidate))) continue;
     chosen.push(candidate);
   }
   return shuffle(chosen);
@@ -152,7 +162,9 @@ function DayQuiz({ day, words, nearbyWords, language, onFinish }) {
       return;
     }
     setDone(true);
-    onFinish(round.length - wrong.length, round.length);
+    // Only a round over the whole day counts towards the best score; a
+    // "retry wrong" round has a smaller total and must not replace it.
+    if (round.length === words.length) onFinish(round.length - wrong.length, round.length);
   }
 
   function restart(list) {
@@ -341,16 +353,20 @@ export default function PlanDayPage() {
         </div>
       </Card>
 
-      {mode === 'quiz' ? (
+      {/* The quiz stays mounted (just hidden) while the word list is open, so
+          checking a word mid-quiz does not throw the quiz progress away. */}
+      <div hidden={mode !== 'quiz'}>
         <DayQuiz
           key={day.day}
           day={day.day}
           words={day.words}
           nearbyWords={nearbyWords}
-          language={meaningLanguage}
+          language={QUIZ_MEANING_LANGUAGE}
           onFinish={(correct, total) => dispatch({ type: 'record-plan-quiz', day: day.day, correct, total })}
         />
-      ) : (
+      </div>
+
+      {mode === 'words' ? (
         <>
           <div className="flex items-center justify-between gap-2">
             <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">Tap ✓ when you know a word.</p>
@@ -400,7 +416,7 @@ export default function PlanDayPage() {
             </p>
           ) : null}
         </>
-      )}
+      ) : null}
 
       {/* Day navigation at the bottom of the list */}
       <nav aria-label="Day navigation" className="flex items-center justify-between gap-2 pt-1">
