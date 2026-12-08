@@ -408,7 +408,7 @@ export default function PlanDayPage() {
               Day {pad(day.day)} <span className="text-base font-semibold text-slate-500">· {day.words.length} words</span>
             </h1>
           </div>
-          {/* Phones: a small icon-only tick. The 18px circle sits in a 40px tap area. */}
+          {/* Phones: a small icon-only tick. The 22px circle sits in a 40px tap area. */}
           <button
             type="button"
             role="checkbox"
@@ -418,13 +418,13 @@ export default function PlanDayPage() {
             className="-mr-2.5 -mt-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:hidden"
           >
             <span
-              className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition ${
+              className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 transition ${
                 completed
                   ? 'border-mint-500 bg-mint-500 text-white'
                   : 'border-slate-300 text-slate-400 dark:border-slate-600'
               }`}
             >
-              <Check size={11} strokeWidth={3} aria-hidden="true" />
+              <Check size={13} strokeWidth={3} aria-hidden="true" />
             </span>
           </button>
           {/* Wider screens: the labelled tick to mark the whole day complete */}

@@ -29,6 +29,11 @@ body {
   height: 100%;
 }
 
+/* Never taller than the height measured in useAppHeight. */
+.app-shell {
+  max-height: var(--app-height, none);
+}
+
 .dark body {
   background: #0f172a;
 }
@@ -85,6 +90,12 @@ a {
 
   #root {
     height: auto;
+  }
+
+  .app-shell {
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 
   body * {

@@ -1,11 +1,16 @@
 import { Outlet } from 'react-router-dom';
+import { useAppHeight } from '../../hooks/useAppHeight';
 import BottomNav from './BottomNav';
 import Header from './Header';
 import Sidebar from './Sidebar';
 
 export default function AppLayout() {
+  useAppHeight();
+
+  // Pinned to the visible screen (not sized with vh units) so the bottom
+  // navigation can never end up below the fold on phones.
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-paper text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="app-shell fixed inset-0 flex flex-col overflow-hidden bg-paper text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Header />
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 overflow-hidden">
         <Sidebar />
