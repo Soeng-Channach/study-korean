@@ -17,6 +17,7 @@ const LibraryPracticePage = lazy(() => import('../features/library/LibraryPracti
 const LibraryReaderPage = lazy(() => import('../features/library/LibraryReaderPage.jsx'));
 const ListeningDetailPage = lazy(() => import('../features/listening/ListeningDetailPage.jsx'));
 const ListeningListPage = lazy(() => import('../features/listening/ListeningListPage.jsx'));
+const MistakesPage = lazy(() => import('../features/mistakes/MistakesPage.jsx'));
 const MockTestListPage = lazy(() => import('../features/mock-tests/MockTestListPage.jsx'));
 const MockTestPage = lazy(() => import('../features/mock-tests/MockTestPage.jsx'));
 const MockTestResultPage = lazy(() => import('../features/mock-tests/MockTestResultPage.jsx'));
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="mock-tests/vocabulary" element={<TestCategoryPage category="vocabulary" />} />
           <Route path="mock-tests/:id" element={<MockTestPage />} />
           <Route path="mock-tests/:id/result" element={<MockTestResultPage />} />
+          <Route path="mistakes" element={<MistakesPage />} />
           <Route path="library" element={<LibraryPage />} />
           <Route path="library/:id" element={<LibraryReaderPage />} />
           <Route path="library/:id/practice" element={<LibraryPracticePage />} />

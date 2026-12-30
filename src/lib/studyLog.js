@@ -10,6 +10,7 @@ export const ACTIVITY_POINTS = {
   'complete-reading': 10,
   'complete-listening': 10,
   'record-test-attempt': 10,
+  'record-mistake-retry': 1,
   'complete-plan-day': 10,
   'complete-writing': 10,
   'record-plan-quiz': 5

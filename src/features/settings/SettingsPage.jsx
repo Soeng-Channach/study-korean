@@ -27,7 +27,7 @@ export default function SettingsPage() {
     const ok = await confirm({
       title: 'Reset all progress?',
       message:
-        'This will clear all completions, saved items, vocabulary stats, and mock test attempts on this device. This cannot be undone.',
+        'This will clear all completions, saved items, vocabulary stats, test results and your mistakes notebook on this device. This cannot be undone.',
       confirmText: 'Reset progress',
       cancelText: 'Keep my progress',
       tone: 'danger'
@@ -62,7 +62,7 @@ export default function SettingsPage() {
     const s = summarizeBackup(restored);
     const ok = await confirm({
       title: 'Replace your progress with this backup?',
-      message: `The backup holds ${s.grammar} grammar lessons, ${s.planWords} plan words, ${s.planDays} plan days, ${s.reading} reading tests, ${s.listening} listening tests, ${s.writing} writing sets, ${s.savedWords} saved words and ${s.tests} test attempts. Your current progress on this device will be replaced.`,
+      message: `The backup holds ${s.grammar} grammar lessons, ${s.planWords} plan words, ${s.planDays} plan days, ${s.reading} reading tests, ${s.listening} listening tests, ${s.writing} writing sets, ${s.savedWords} saved words, ${s.tests} test attempts, ${s.papers} reading and listening results and ${s.mistakes} mistakes to retry. Your current progress on this device will be replaced.`,
       confirmText: 'Replace progress',
       cancelText: 'Cancel',
       tone: 'danger'
@@ -194,7 +194,7 @@ export default function SettingsPage() {
           <div>
             <h3 className="font-bold text-slate-950 dark:text-white">Progress data</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Clear local bookmarks, completions, quiz stats, and tests.
+              Clear local bookmarks, completions, quiz stats, test results, and mistakes.
             </p>
           </div>
           <Button variant="danger" icon={RotateCcw} onClick={handleReset}>

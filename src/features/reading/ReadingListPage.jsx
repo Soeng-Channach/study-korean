@@ -5,6 +5,7 @@ import Card from '../../components/ui/Card';
 import LevelTabs from '../../components/ui/LevelTabs';
 import StickyHeader from '../../components/ui/StickyHeader';
 import { countByLevel, levelOf } from '../../lib/levels';
+import { bestScores } from '../../lib/results';
 import { useLearning } from '../../context/LearningContext';
 import { readingIndex as readings } from '../../data/testIndex';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -20,7 +21,8 @@ function isOfficial(reading) {
 
 export default function ReadingListPage() {
   usePageMeta('Reading', 'Practice TOPIK reading passages and comprehension questions.');
-  const { isReadingCompleted, dispatch } = useLearning();
+  const { state, isReadingCompleted, dispatch } = useLearning();
+  const best = useMemo(() => bestScores(state.paperAttempts, 'reading'), [state.paperAttempts]);
   // Keep the selected level in the URL so it survives opening a reading and
   // coming back (both the in-app "Back" link and the browser back button).
   const [searchParams, setSearchParams] = useSearchParams();
@@ -82,6 +84,7 @@ export default function ReadingListPage() {
             to={`/reading/${reading.id}?level=${encodeURIComponent(level)}`}
             test={reading}
             done={done}
+            best={best[reading.id]}
             onToggleDone={() => dispatch({ type: done ? 'uncomplete-reading' : 'complete-reading', id: reading.id })}
           />
           );

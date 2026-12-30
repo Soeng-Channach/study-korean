@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { STORAGE_KEYS } from '../lib/constants';
 import { readLearningState, writeLearningState } from '../lib/db';
+import { addPaperAttempt, applyResults, countOpenMistakes } from '../lib/results';
 import { countMasteredWords, getVocabReview, nextVocabReview } from '../lib/spacedRepetition';
 import { ACTIVITY_POINTS, addActivity } from '../lib/studyLog';
 
@@ -19,6 +20,12 @@ const initialState = {
     wordReview: {}
   },
   mockTestAttempts: [],
+  // Checked reading and listening papers, newest first (see lib/results.js)
+  paperAttempts: [],
+  // Mistakes notebook, keyed by `${kind}:${questionId}`
+  mistakes: {},
+  // True once mistakes from mock tests taken before the notebook were added
+  mistakesSeeded: false,
   studyLog: {},
   // 30-Day vocabulary plan
   knownPlanWordIds: [],
@@ -120,8 +127,44 @@ function baseReducer(state, action) {
     case 'record-test-attempt':
       return {
         ...state,
-        mockTestAttempts: [action.attempt, ...state.mockTestAttempts].slice(0, 20)
+        mockTestAttempts: [action.attempt, ...state.mockTestAttempts].slice(0, 20),
+        mistakes: applyResults(state.mistakes, {
+          kind: action.kind,
+          testId: action.attempt.testId,
+          results: action.results,
+          at: action.attempt.completedAt
+        })
       };
+    case 'record-paper-attempt':
+      return {
+        ...state,
+        paperAttempts: addPaperAttempt(state.paperAttempts, action.attempt),
+        mistakes: applyResults(state.mistakes, {
+          kind: action.attempt.kind,
+          testId: action.attempt.testId,
+          results: action.results,
+          at: action.attempt.completedAt
+        })
+      };
+    case 'record-mistake-retry':
+      return {
+        ...state,
+        mistakes: applyResults(state.mistakes, {
+          kind: action.kind,
+          testId: action.testId,
+          results: [{ questionId: action.questionId, answer: action.answer, correct: action.correct }]
+        })
+      };
+    case 'remove-mistakes': {
+      const mistakes = { ...state.mistakes };
+      action.keys.forEach((key) => delete mistakes[key]);
+      return { ...state, mistakes };
+    }
+    // Entries already in the notebook are newer, so they win.
+    case 'seed-mistakes':
+      return state.mistakesSeeded
+        ? state
+        : { ...state, mistakes: { ...action.mistakes, ...state.mistakes }, mistakesSeeded: true };
     case 'update-grammar-meaning': {
       const trimmed = (action.coreMeaning || '').trim();
       if (!trimmed) return state;
@@ -254,6 +297,7 @@ export function LearningProvider({ children }) {
     return {
       state,
       isHydrated,
+      openMistakeCount: countOpenMistakes(state.mistakes),
       masteredWordCount: countMasteredWords(state.vocabularyStats),
       dispatch,
       isGrammarBookmarked: (id) => state.bookmarkedGrammarIds.includes(id),

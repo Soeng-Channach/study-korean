@@ -4,13 +4,15 @@ import EmptyState from '../../components/ui/EmptyState';
 import LevelTabs from '../../components/ui/LevelTabs';
 import StickyHeader from '../../components/ui/StickyHeader';
 import { countByLevel, levelOf } from '../../lib/levels';
+import { bestScores } from '../../lib/results';
 import { useLearning } from '../../context/LearningContext';
 import { listeningIndex as listeningTests } from '../../data/testIndex';
 import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function ListeningListPage() {
   usePageMeta('Listening', 'Practice TOPIK listening tests with audio and answer review.');
-  const { isListeningCompleted, dispatch } = useLearning();
+  const { state, isListeningCompleted, dispatch } = useLearning();
+  const best = useMemo(() => bestScores(state.paperAttempts, 'listening'), [state.paperAttempts]);
   const [level, setLevel] = useState('TOPIK I');
 
   const levelCounts = useMemo(() => countByLevel(listeningTests), []);
@@ -42,6 +44,7 @@ export default function ListeningListPage() {
                 test={test}
                 accent="violet"
                 done={done}
+                best={best[test.id]}
                 onToggleDone={() => dispatch({ type: done ? 'uncomplete-listening' : 'complete-listening', id: test.id })}
               />
             );

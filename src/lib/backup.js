@@ -1,6 +1,8 @@
 // Export and import of the learner's progress as a JSON file, so it can be
 // kept safe or moved to another browser or computer.
 
+import { countOpenMistakes } from './results.js';
+
 const APP_ID = 'topik-study';
 const VERSION = 1;
 
@@ -15,6 +17,9 @@ const SHAPE = {
   vocabMeaningOverrides: 'object',
   vocabularyStats: 'object',
   mockTestAttempts: 'array',
+  paperAttempts: 'array',
+  mistakes: 'object',
+  mistakesSeeded: 'boolean',
   studyLog: 'object',
   knownPlanWordIds: 'array',
   completedPlanDays: 'array',
@@ -75,6 +80,8 @@ export function summarizeBackup(state) {
     listening: count('completedListeningIds'),
     writing: count('completedWritingIds'),
     savedWords: count('bookmarkedVocabIds'),
-    tests: count('mockTestAttempts')
+    tests: count('mockTestAttempts'),
+    papers: count('paperAttempts'),
+    mistakes: countOpenMistakes(state.mistakes)
   };
 }

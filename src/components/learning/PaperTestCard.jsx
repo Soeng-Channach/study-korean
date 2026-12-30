@@ -29,8 +29,8 @@ function displayTitle(title) {
   return String(title || '').replace(/\s+Test$/i, '');
 }
 
-// `note` is an optional short tag such as "Draft saved".
-export default function PaperTestCard({ test, to, id, accent = 'brand', done, onToggleDone, note }) {
+// `note` is an optional short tag such as "Draft saved"; `best` is the best saved score in percent.
+export default function PaperTestCard({ test, to, id, accent = 'brand', done, onToggleDone, note, best }) {
   const colors = ACCENTS[accent];
   const meta = [
     test.questionCount ? `${test.questionCount} questions` : null,
@@ -69,6 +69,11 @@ export default function PaperTestCard({ test, to, id, accent = 'brand', done, on
               {item}
             </span>
           ))}
+          {best !== undefined ? (
+            <span className="rounded-full bg-mint-100 px-1.5 py-px text-[11px] font-semibold text-mint-700 dark:bg-mint-500/15 dark:text-mint-100">
+              Best {best}%
+            </span>
+          ) : null}
           {note ? (
             <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-100">
               {note}

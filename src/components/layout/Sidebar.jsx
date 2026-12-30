@@ -9,6 +9,7 @@ import {
   Languages,
   LayoutDashboard,
   Newspaper,
+  NotebookPen,
   PenLine,
   Settings,
   Star
@@ -27,6 +28,7 @@ const iconMap = {
   Languages,
   LayoutDashboard,
   Newspaper,
+  NotebookPen,
   PenLine,
   Settings,
   Star
@@ -36,7 +38,7 @@ const isMac =
   typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
 
 export default function Sidebar() {
-  const { state } = useLearning();
+  const { state, openMistakeCount } = useLearning();
   const savedCount = state.bookmarkedGrammarIds.length + (state.bookmarkedVocabIds || []).length;
 
   return (
@@ -53,7 +55,7 @@ export default function Sidebar() {
               <ul className="space-y-0.5">
                 {items.map((item) => {
                   const Icon = iconMap[item.icon];
-                  const badge = item.path === '/bookmarks' && savedCount > 0 ? savedCount : null;
+                  const badge = { '/bookmarks': savedCount, '/mistakes': openMistakeCount }[item.path] || null;
                   return (
                     <li key={item.path}>
                       <NavLink

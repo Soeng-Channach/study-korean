@@ -8,6 +8,7 @@ import {
   Headphones,
   Languages,
   Newspaper,
+  NotebookPen,
   PenLine,
   Sparkles,
   Trophy
@@ -50,7 +51,7 @@ const heroButton =
 
 export default function DashboardPage() {
   usePageMeta('Dashboard', 'Track TOPIK I and TOPIK II grammar, reading, vocabulary, and mock test progress.');
-  const { state, masteredWordCount } = useLearning();
+  const { state, masteredWordCount, openMistakeCount } = useLearning();
   // First day of the 30-day plan not yet completed (plan has 30 days).
   const nextPlanDay = Array.from({ length: 30 }, (_, i) => i + 1).find((day) => !(state.completedPlanDays || []).includes(day)) || 30;
 
@@ -232,6 +233,15 @@ export default function DashboardPage() {
                 <CalendarCheck size={16} aria-hidden="true" />
                 30-Day Plan · Day {String(nextPlanDay).padStart(2, '0')}
               </Link>
+              {openMistakeCount > 0 ? (
+                <Link
+                  to="/mistakes"
+                  className={`${heroButton} bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15`}
+                >
+                  <NotebookPen size={16} aria-hidden="true" />
+                  Retry {openMistakeCount} mistake{openMistakeCount === 1 ? '' : 's'}
+                </Link>
+              ) : null}
             </div>
           </div>
           <dl className="grid shrink-0 grid-cols-4 gap-1.5 sm:gap-2">

@@ -11,6 +11,7 @@ import { useLearning } from '../../context/LearningContext';
 import { mockTests } from '../../data/mockTests';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { levelOf } from '../../lib/levels';
+import { gradeAnswers } from '../../lib/results';
 
 function formatTime(seconds) {
   const minutes = Math.floor(seconds / 60);
@@ -48,7 +49,12 @@ export default function MockTestPage() {
       timeExpired: reason === 'timeout',
       answers: { ...answers }
     };
-    dispatch({ type: 'record-test-attempt', attempt });
+    dispatch({
+      type: 'record-test-attempt',
+      attempt,
+      kind: test.type,
+      results: gradeAnswers(questions, answers, (question, value) => value === question.answer)
+    });
     navigate(`/mock-tests/${test.id}/result`, { state: attempt });
   }, [answers, dispatch, navigate, questions, test]);
 

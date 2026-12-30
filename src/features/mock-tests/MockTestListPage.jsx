@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenCheck, FileText, Headphones, Languages, PenLine, Trophy } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, FileText, Headphones, Languages, NotebookPen, PenLine, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLearning } from '../../context/LearningContext';
 import { mockTests } from '../../data/mockTests';
@@ -32,7 +32,7 @@ const paperLinks = [
 
 export default function MockTestListPage() {
   usePageMeta('Tests', 'Choose separate offline TOPIK II grammar or vocabulary tests.');
-  const { state } = useLearning();
+  const { state, openMistakeCount } = useLearning();
   const attempts = state.mockTestAttempts || [];
 
   return (
@@ -83,6 +83,24 @@ export default function MockTestListPage() {
           );
         })}
       </div>
+
+      <Link
+        to="/mistakes"
+        className="group flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-200 transition hover:shadow-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:bg-slate-900 dark:ring-slate-800"
+      >
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-100">
+          <NotebookPen size={20} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold text-slate-950 dark:text-white">Mistakes notebook</span>
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            {openMistakeCount
+              ? `${openMistakeCount} question${openMistakeCount === 1 ? '' : 's'} to retry`
+              : 'Wrong answers from your tests collect here'}
+          </span>
+        </span>
+        <ArrowRight size={16} className="text-slate-400 transition group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
 
       <div>
         <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Past papers and writing</h3>

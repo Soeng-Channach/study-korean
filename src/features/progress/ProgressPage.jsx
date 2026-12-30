@@ -1,5 +1,5 @@
 import { BookOpen, CalendarCheck, Headphones, Languages, Lock, Newspaper, PenLine, Target, Trophy } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import CompletionCertificate from '../../components/learning/CompletionCertificate';
 import BackLink from '../../components/ui/BackLink';
 import Button from '../../components/ui/Button';
@@ -22,7 +22,7 @@ export default function ProgressPage() {
     const ok = await confirm({
       title: 'Reset all progress?',
       message:
-        'This will clear all completions, saved items, vocabulary stats, and mock test attempts on this device. This cannot be undone.',
+        'This will clear all completions, saved items, vocabulary stats, test results and your mistakes notebook on this device. This cannot be undone.',
       confirmText: 'Reset progress',
       cancelText: 'Keep my progress',
       tone: 'danger'
@@ -193,6 +193,33 @@ export default function ProgressPage() {
           </div>
         </Card>
       )}
+
+      <Card>
+        <h3 className="text-lg font-bold text-slate-950 dark:text-white">Reading and listening results</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Open a result to review your answers.</p>
+        <div className="mt-5 space-y-3">
+          {(state.paperAttempts || []).length ? (
+            state.paperAttempts.slice(0, 20).map((attempt) => (
+              <Link
+                key={`${attempt.kind}-${attempt.testId}-${attempt.completedAt}`}
+                to={`/${attempt.kind}/${attempt.testId}`}
+                state={{ attemptAt: attempt.completedAt }}
+                className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-4 transition hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-950 dark:text-white">{attempt.title}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    {new Date(attempt.completedAt).toLocaleDateString()} · {attempt.correct}/{attempt.total} correct
+                  </p>
+                </div>
+                <p className="text-xl font-bold text-brand-600 dark:text-brand-100">{attempt.score}%</p>
+              </Link>
+            ))
+          ) : (
+            <p className="text-sm text-slate-500 dark:text-slate-400">No papers checked yet.</p>
+          )}
+        </div>
+      </Card>
 
       <Card>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

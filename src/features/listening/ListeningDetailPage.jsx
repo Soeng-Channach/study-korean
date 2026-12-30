@@ -1,24 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Clock, Download, Headphones, ImageOff, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Download, Headphones, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import PdfViewer from '../../components/library/PdfViewer';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
-import {
-  shortTitle,
-  AnsweredCount,
-  DoneToggle,
-  GroupInstruction,
-  OptionButton,
-  PassageBox,
-  questionCardClass,
-  QuestionHeader
-} from '../../components/learning/PaperQuestion';
+import AttemptHistory from '../../components/learning/AttemptHistory';
+import ListeningQuestionCard from '../../components/learning/ListeningQuestionCard';
+import { shortTitle, AnsweredCount, DoneToggle } from '../../components/learning/PaperQuestion';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import EmptyState from '../../components/ui/EmptyState';
 import { useLearning } from '../../context/LearningContext';
 import { listeningTests } from '../../data/listening';
+import { usePaperAttempts } from '../../hooks/usePaperAttempts';
 import { usePageMeta } from '../../hooks/usePageMeta';
 
 function formatTime(seconds) {
@@ -28,76 +22,7 @@ function formatTime(seconds) {
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
 }
 
-function OptionImage({ src, index }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <span className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-md bg-slate-100 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-        <ImageOff size={20} aria-hidden="true" />
-        Picture {index + 1} could not load (offline?)
-      </span>
-    );
-  }
-  return (
-    <img
-      src={src}
-      alt={`Option ${index + 1}`}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="max-h-48 w-full rounded-md object-contain"
-    />
-  );
-}
-
-function ListeningQuestionCard({ question, selected, revealed, onSelect, showInstruction }) {
-  return (
-    <Card id={`q-${question.questionNumber}`} className={`${questionCardClass} scroll-mt-32`}>
-      {showInstruction ? <GroupInstruction>{question.instruction}</GroupInstruction> : null}
-      <QuestionHeader number={question.questionNumber} points={question.points}>
-        {question.question}
-      </QuestionHeader>
-
-      {question.context ? (
-        <PassageBox>
-          <p className="whitespace-pre-line">{question.context}</p>
-        </PassageBox>
-      ) : null}
-
-      <div className={question.questionType === 'image_choice' ? 'mt-3.5 grid grid-cols-2 gap-2.5 sm:gap-3' : 'mt-3.5 space-y-2.5'}>
-        {question.options.map((option, index) => {
-          const isImage = question.questionType === 'image_choice';
-          return (
-            <OptionButton
-              key={option}
-              index={index}
-              selected={selected === index}
-              correct={question.answer === index}
-              revealed={revealed}
-              onSelect={onSelect}
-              image={isImage}
-            >
-              {isImage ? <OptionImage src={option} index={index} /> : option}
-            </OptionButton>
-          );
-        })}
-      </div>
-
-      {revealed ? (
-        <div className="mt-4 space-y-3">
-          <p className="rounded-lg bg-slate-50 p-4 text-sm font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            {question.explanation}
-          </p>
-          {question.transcript ? (
-            <details className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <summary className="cursor-pointer font-bold text-slate-950 dark:text-white">Transcript</summary>
-              <p className="mt-3 whitespace-pre-line leading-6">{question.transcript}</p>
-            </details>
-          ) : null}
-        </div>
-      ) : null}
-    </Card>
-  );
-}
+const isCorrect = (question, value) => value === question.answer;
 
 export default function ListeningDetailPage() {
   const { id } = useParams();
@@ -128,6 +53,18 @@ export default function ListeningDetailPage() {
     autoCheckedRef.current = false;
   }, [test?.id, totalSeconds]);
 
+  // Runs after the reset above, so a saved result wins over a blank test.
+  const { attempts, viewedAt, saveAttempt, viewAttempt } = usePaperAttempts({
+    kind: 'listening',
+    test,
+    questions,
+    isCorrect,
+    onRestore: (attempt) => {
+      setSelectedAnswers(attempt?.answers || {});
+      setRevealed(Boolean(attempt));
+    }
+  });
+
   useEffect(() => {
     if (!started || revealed || remainingSeconds <= 0) return undefined;
     const interval = window.setInterval(() => {
@@ -155,10 +92,11 @@ export default function ListeningDetailPage() {
       audioRef.current?.pause();
       setRevealed(true);
       if (test && questions.length > 0) {
+        saveAttempt(selectedAnswers, reason === 'timeout');
         dispatch({ type: 'complete-listening', id: test.id });
       }
     },
-    [confirm, dispatch, questions.length, revealed, selectedAnswers, test]
+    [confirm, dispatch, questions.length, revealed, saveAttempt, selectedAnswers, test]
   );
 
   useEffect(() => {
@@ -409,6 +347,8 @@ export default function ListeningDetailPage() {
           <strong>Under review:</strong> {test.reviewNote}
         </p>
       ) : null}
+
+      {revealed ? <AttemptHistory attempts={attempts} viewedAt={viewedAt} onView={viewAttempt} /> : null}
 
       {questions.map((question, index) => (
         <ListeningQuestionCard
