@@ -8,6 +8,7 @@ import {
   Headphones,
   Languages,
   LayoutDashboard,
+  LogOut,
   Newspaper,
   NotebookPen,
   PenLine,
@@ -15,8 +16,11 @@ import {
   Star
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useLearning } from '../../context/LearningContext';
+import { useLogOut } from '../../hooks/useLogOut';
 import { navItems, navSections } from '../../lib/constants';
+import Button from '../ui/Button';
 
 const iconMap = {
   BookOpen,
@@ -38,7 +42,9 @@ const isMac =
   typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
 
 export default function Sidebar() {
+  const { account } = useAuth();
   const { state, openMistakeCount } = useLearning();
+  const { logOut, loggingOut } = useLogOut();
   const savedCount = state.bookmarkedGrammarIds.length + (state.bookmarkedVocabIds || []).length;
 
   return (
@@ -109,7 +115,12 @@ export default function Sidebar() {
           );
         })}
       </nav>
-      <p className="mt-6 px-3 text-[11px] leading-5 text-slate-400 dark:text-slate-500">
+      {account ? (
+        <Button variant="secondary" icon={LogOut} disabled={loggingOut} onClick={logOut} className="mt-6 w-full shrink-0">
+          {loggingOut ? 'Saving…' : 'Log out'}
+        </Button>
+      ) : null}
+      <p className={clsx(account ? 'mt-3' : 'mt-6', 'px-3 text-[11px] leading-5 text-slate-400 dark:text-slate-500')}>
         Press{' '}
         <kbd className="rounded border border-slate-200 px-1 py-0.5 font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">
           {isMac ? 'Cmd' : 'Ctrl'} K
