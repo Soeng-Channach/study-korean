@@ -3,7 +3,10 @@ export const APP_NAME = 'TOPIK II';
 export const STORAGE_KEYS = {
   theme: 'topik-theme',
   learningState: 'topik-learning-state',
-  meaningLanguage: 'topik-meaning-language'
+  meaningLanguage: 'topik-meaning-language',
+  account: 'topik-account',
+  guest: 'topik-guest',
+  addDeviceProgress: 'topik-add-device-progress'
 };
 
 // Order matters: entries with `mobile: true` make up the phone bottom bar (in

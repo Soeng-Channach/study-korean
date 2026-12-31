@@ -12,8 +12,8 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist node_modules (
-  echo Installing the app for the first time. This step needs internet...
+if not exist node_modules\firebase (
+  echo Installing what the app needs. This step needs internet...
   call npm install
   if errorlevel 1 (
     echo Install failed. Connect to the internet and try again.

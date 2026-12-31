@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useAppHeight } from '../../hooks/useAppHeight';
 import BottomNav from './BottomNav';
 import Header from './Header';
@@ -6,6 +7,11 @@ import Sidebar from './Sidebar';
 
 export default function AppLayout() {
   useAppHeight();
+  const { mustChoose } = useAuth();
+  const location = useLocation();
+
+  // The log in page comes first, then the learner lands on the page they opened.
+  if (mustChoose) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
 
   // Pinned to the visible screen (not sized with vh units) so the bottom
   // navigation can never end up below the fold on phones.

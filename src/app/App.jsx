@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout.jsx';
+import AuthLayout from '../components/layout/AuthLayout.jsx';
 import RouteFallback from '../components/ui/RouteFallback.jsx';
 
 // Routes are code-split so a visitor only downloads the datasets for the section
@@ -9,6 +10,7 @@ import RouteFallback from '../components/ui/RouteFallback.jsx';
 // than importing the content itself.
 import DashboardPage from '../features/dashboard/DashboardPage.jsx';
 
+const AuthPage = lazy(() => import('../features/auth/AuthPage.jsx'));
 const BookmarksPage = lazy(() => import('../features/bookmarks/BookmarksPage.jsx'));
 const GrammarDetailPage = lazy(() => import('../features/grammar/GrammarDetailPage.jsx'));
 const GrammarListPage = lazy(() => import('../features/grammar/GrammarListPage.jsx'));
@@ -37,6 +39,11 @@ const VocabularyQuizPage = lazy(() => import('../features/vocabulary/VocabularyQ
 export default function App() {
   return (
     <Routes>
+      <Route element={<AuthLayout />}>
+        <Route path="login" element={<AuthPage mode="login" />} />
+        <Route path="signup" element={<AuthPage mode="signup" />} />
+        <Route path="forgot-password" element={<AuthPage mode="reset" />} />
+      </Route>
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
         <Route

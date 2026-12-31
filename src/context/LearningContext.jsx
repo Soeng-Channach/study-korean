@@ -1,6 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useAuth } from './AuthContext';
 import { STORAGE_KEYS } from '../lib/constants';
-import { readLearningState, writeLearningState } from '../lib/db';
+import { deleteLearningState, readLearningState, writeLearningState } from '../lib/db';
+import { hasProgress, mergeProgress } from '../lib/mergeProgress';
+import { useProgressSync } from '../hooks/useProgressSync';
 import { addPaperAttempt, applyResults, countOpenMistakes } from '../lib/results';
 import { countMasteredWords, getVocabReview, nextVocabReview } from '../lib/spacedRepetition';
 import { ACTIVITY_POINTS, addActivity } from '../lib/studyLog';
@@ -51,7 +54,11 @@ function normalizeLearningState(state, payload = {}) {
 function baseReducer(state, action) {
   switch (action.type) {
     case 'hydrate':
-      return normalizeLearningState(state, action.payload);
+      return normalizeLearningState(initialState, action.payload);
+    case 'merge-synced':
+      return state === action.sent
+        ? normalizeLearningState(initialState, action.saved)
+        : normalizeLearningState(initialState, mergeProgress(action.sent, state, action.saved));
     case 'toggle-bookmark': {
       const exists = state.bookmarkedGrammarIds.includes(action.id);
       return {
@@ -276,27 +283,94 @@ function learningReducer(state, action) {
 
 const LearningContext = createContext(null);
 
+const NOT_SYNCED = { base: null, rev: null };
+
+// Each account has its own copy on this device, apart from the progress of
+// someone studying without an account. It is stored together with `synced`, the
+// progress as last matched with the account, so the two always belong together.
+const storageKey = (accountId) =>
+  accountId ? `${STORAGE_KEYS.learningState}:${accountId}` : STORAGE_KEYS.learningState;
+
+function wantsDeviceProgress() {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.addDeviceProgress) === '1';
+  } catch {
+    return false;
+  }
+}
+
+async function loadProgress(accountId) {
+  const device = await readLearningState(STORAGE_KEYS.learningState, null);
+  if (!accountId) return { state: device, synced: NOT_SYNCED, deviceProgress: device, added: false };
+  const stored = await readLearningState(storageKey(accountId), null);
+  const added = wantsDeviceProgress() && hasProgress(device);
+  return {
+    state: added ? mergeProgress(null, stored?.state, device) : stored?.state,
+    synced: stored?.synced || NOT_SYNCED,
+    deviceProgress: device,
+    added
+  };
+}
+
 export function LearningProvider({ children }) {
+  const { account, logOut } = useAuth();
+  const accountId = account?.id ?? null;
   const [state, dispatch] = useReducer(learningReducer, initialState);
-  const [isHydrated, setIsHydrated] = useState(false);
+  const [synced, setSynced] = useState(NOT_SYNCED);
+  // Whose progress is in `state`; undefined until the first load.
+  const [loadedFor, setLoadedFor] = useState(undefined);
+  const isHydrated = loadedFor === accountId;
+  // True while progress made without an account is on its way into this one.
+  const addingDeviceProgress = useRef(false);
 
   useEffect(() => {
-    readLearningState(STORAGE_KEYS.learningState, initialState).then((storedState) => {
-      dispatch({ type: 'hydrate', payload: storedState });
-      setIsHydrated(true);
+    let cancelled = false;
+    loadProgress(accountId).then((loaded) => {
+      if (cancelled) return;
+      addingDeviceProgress.current = loaded.added;
+      dispatch({ type: 'hydrate', payload: loaded.state || {} });
+      setSynced(loaded.synced);
+      setLoadedFor(accountId);
     });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountId]);
+
+  useEffect(() => {
+    if (isHydrated) writeLearningState(storageKey(accountId), accountId ? { state, synced } : state);
+  }, [accountId, isHydrated, state, synced]);
+
+  const onSynced = useCallback((sent, saved) => {
+    // Keeps what was studied while the save was on its way.
+    dispatch({ type: 'merge-synced', sent, saved: saved.state });
+    setSynced({ base: saved.state, rev: saved.rev });
+    if (addingDeviceProgress.current) {
+      // It is in the account now, so the next person on this device starts clean.
+      addingDeviceProgress.current = false;
+      localStorage.removeItem(STORAGE_KEYS.addDeviceProgress);
+      deleteLearningState(STORAGE_KEYS.learningState).catch(() => {});
+    }
   }, []);
 
-  useEffect(() => {
-    if (isHydrated) {
-      writeLearningState(STORAGE_KEYS.learningState, state);
-    }
-  }, [isHydrated, state]);
+  const { status: syncStatus, syncNow } = useProgressSync({ accountId, ready: isHydrated, state, synced, onSynced });
+
+  // Removes the account's copy from this device once the account has it all.
+  const leaveAccount = useCallback(
+    async ({ saved }) => {
+      await logOut();
+      if (saved) await deleteLearningState(storageKey(accountId)).catch(() => {});
+    },
+    [accountId, logOut]
+  );
 
   const value = useMemo(() => {
     return {
       state,
       isHydrated,
+      syncStatus,
+      syncNow,
+      leaveAccount,
       openMistakeCount: countOpenMistakes(state.mistakes),
       masteredWordCount: countMasteredWords(state.vocabularyStats),
       dispatch,
@@ -316,7 +390,7 @@ export function LearningProvider({ children }) {
       isPlanDayCompleted: (day) => (state.completedPlanDays || []).includes(day),
       isWritingCompleted: (id) => (state.completedWritingIds || []).includes(id)
     };
-  }, [isHydrated, state]);
+  }, [isHydrated, leaveAccount, state, syncNow, syncStatus]);
 
   return <LearningContext.Provider value={value}>{children}</LearningContext.Provider>;
 }

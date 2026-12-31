@@ -36,6 +36,11 @@ export async function writeLearningState(key, value) {
   }
 }
 
+export async function deleteLearningState(key) {
+  const db = await getDb();
+  await db.delete('learning', key);
+}
+
 function makePdfId() {
   return `pdf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }

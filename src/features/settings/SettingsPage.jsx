@@ -10,12 +10,15 @@ import { usePreferences } from '../../context/PreferencesContext';
 import { backupFileName, createBackup, parseBackup, summarizeBackup } from '../../lib/backup';
 import { MEANING_LANGUAGES } from '../../lib/meaningLanguage';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import AccountCard from './AccountCard';
 
 export default function SettingsPage() {
   usePageMeta('Settings', 'Manage TOPIK II PWA preferences.');
   const { isDark, toggleTheme } = useTheme();
+  const { account } = useAuth();
   const { state, dispatch } = useLearning();
   const fileInput = useRef(null);
   const [backupNote, setBackupNote] = useState(null);
@@ -26,8 +29,9 @@ export default function SettingsPage() {
   async function handleReset() {
     const ok = await confirm({
       title: 'Reset all progress?',
-      message:
-        'This will clear all completions, saved items, vocabulary stats, test results and your mistakes notebook on this device. This cannot be undone.',
+      message: `This will clear all completions, saved items, vocabulary stats, test results and your mistakes notebook ${
+        account ? 'in your account, on all your devices' : 'on this device'
+      }. This cannot be undone.`,
       confirmText: 'Reset progress',
       cancelText: 'Keep my progress',
       tone: 'danger'
@@ -62,7 +66,7 @@ export default function SettingsPage() {
     const s = summarizeBackup(restored);
     const ok = await confirm({
       title: 'Replace your progress with this backup?',
-      message: `The backup holds ${s.grammar} grammar lessons, ${s.planWords} plan words, ${s.planDays} plan days, ${s.reading} reading tests, ${s.listening} listening tests, ${s.writing} writing sets, ${s.savedWords} saved words, ${s.tests} test attempts, ${s.papers} reading and listening results and ${s.mistakes} mistakes to retry. Your current progress on this device will be replaced.`,
+      message: `The backup holds ${s.grammar} grammar lessons, ${s.planWords} plan words, ${s.planDays} plan days, ${s.reading} reading tests, ${s.listening} listening tests, ${s.writing} writing sets, ${s.savedWords} saved words, ${s.tests} test attempts, ${s.papers} reading and listening results and ${s.mistakes} mistakes to retry. Your current progress ${account ? 'in your account' : 'on this device'} will be replaced.`,
       confirmText: 'Replace progress',
       cancelText: 'Cancel',
       tone: 'danger'
@@ -78,6 +82,7 @@ export default function SettingsPage() {
         <h2 className="text-2xl font-bold text-slate-950 dark:text-white">Settings</h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Preferences and offline app status.</p>
       </div>
+      <AccountCard />
       <Card>
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -154,8 +159,9 @@ export default function SettingsPage() {
           <div className="min-w-0 flex-1">
             <h3 className="font-bold text-slate-950 dark:text-white">Backup</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Your progress is stored only in this browser. Save a backup file to keep it safe or move it to another
-              computer.
+              {account
+                ? 'Your progress is saved to your account. A backup file gives you an extra copy.'
+                : 'Your progress is stored only in this browser. Save a backup file to keep it safe or move it to another computer.'}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
@@ -194,7 +200,7 @@ export default function SettingsPage() {
           <div>
             <h3 className="font-bold text-slate-950 dark:text-white">Progress data</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Clear local bookmarks, completions, quiz stats, test results, and mistakes.
+              Clear bookmarks, completions, quiz stats, test results, and mistakes.
             </p>
           </div>
           <Button variant="danger" icon={RotateCcw} onClick={handleReset}>

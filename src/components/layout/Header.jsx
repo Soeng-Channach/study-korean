@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Moon, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
+import { LogIn, Moon, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import AccountMenu from './AccountMenu';
 import BrandMark from './BrandMark';
 import GlobalSearch from './GlobalSearch';
 
@@ -12,6 +14,7 @@ const iconButton =
 
 export default function Header() {
   const { isDark, toggleTheme } = useTheme();
+  const { account, accountsEnabled } = useAuth();
   const isOnline = useOnlineStatus();
   const location = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -46,7 +49,7 @@ export default function Header() {
           </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           {!isOnline ? (
             <span
               className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-100 dark:ring-amber-500/30"
@@ -89,6 +92,17 @@ export default function Header() {
           >
             <Settings size={16} />
           </NavLink>
+          {account ? (
+            <AccountMenu />
+          ) : accountsEnabled || import.meta.env.DEV ? (
+            <Link
+              to="/login"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-2.5 text-[13px] font-semibold sm:px-3.5 sm:text-sm text-white transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+            >
+              <LogIn size={15} aria-hidden="true" className="hidden sm:block" />
+              Log in
+            </Link>
+          ) : null}
         </div>
       </div>
 
