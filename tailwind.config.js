@@ -70,6 +70,17 @@ export default {
       boxShadow: {
         card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06)',
         soft: '0 18px 45px rgba(15, 23, 42, 0.08)'
+      },
+      keyframes: {
+        drift: {
+          '0%, 100%': { transform: 'translate3d(0, 0, 0) rotate(0deg)' },
+          '25%': { transform: 'translate3d(28px, -36px, 0) rotate(7deg)' },
+          '50%': { transform: 'translate3d(-12px, -60px, 0) rotate(-4deg)' },
+          '75%': { transform: 'translate3d(-32px, -22px, 0) rotate(-8deg)' }
+        }
+      },
+      animation: {
+        drift: 'drift 24s ease-in-out infinite'
       }
     }
   },

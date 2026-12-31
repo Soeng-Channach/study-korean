@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Settings } from 'lucide-react';
+import { Loader2, LogOut, Settings } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLogOut } from '../../hooks/useLogOut';
@@ -38,10 +38,9 @@ export default function AccountMenu() {
     };
   }, [open]);
 
-  // Stays open while saving, so it is clear that something is happening.
-  async function handleLogOut() {
-    await logOut();
+  function handleLogOut() {
     setOpen(false);
+    logOut();
   }
 
   return (
@@ -56,7 +55,11 @@ export default function AccountMenu() {
         title={account.email}
         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold uppercase text-white transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
       >
-        {Array.from(account.name || account.email || '?')[0]}
+        {loggingOut ? (
+          <Loader2 size={16} className="animate-spin" aria-label="Logging out" />
+        ) : (
+          Array.from(account.name || account.email || '?')[0]
+        )}
       </button>
       {open ? (
         <div
@@ -75,7 +78,7 @@ export default function AccountMenu() {
           </Link>
           <button type="button" onClick={handleLogOut} disabled={loggingOut} className={itemClass}>
             <LogOut size={16} aria-hidden="true" />
-            {loggingOut ? 'Saving your progress…' : 'Log out'}
+            Log out
           </button>
         </div>
       ) : null}
